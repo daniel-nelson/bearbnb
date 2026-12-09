@@ -1,5 +1,5 @@
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
-import { getV1Places, getV1PlacesById } from './backend/generated'
+import { getV1Places, getV1PlacesById, getV1PlacesByIdAvailability } from './backend/generated'
 
 // Query options live together so a key and the request it caches can't drift apart
 export const placeQueries = {
@@ -26,6 +26,15 @@ export const placeQueries = {
       queryKey: [...placeQueries.all, 'detail', id],
       queryFn: async ({ signal }) => {
         const { data } = await getV1PlacesById({ path: { id }, signal, throwOnError: true })
+        return data
+      },
+    }),
+
+  availability: (id: string) =>
+    queryOptions({
+      queryKey: [...placeQueries.all, 'availability', id],
+      queryFn: async ({ signal }) => {
+        const { data } = await getV1PlacesByIdAvailability({ path: { id }, signal, throwOnError: true })
         return data
       },
     }),
