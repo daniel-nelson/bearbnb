@@ -51,7 +51,7 @@ export default class FirebaseAuth {
 
     try {
       const decodedToken = await this.verifyIdToken(token)
-      if (!decodedToken.email || !decodedToken.email_verified) return null
+      if (!decodedToken.email) return null
 
       return { uid: decodedToken.uid, email: decodedToken.email }
     } catch (error) {
