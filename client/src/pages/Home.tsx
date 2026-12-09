@@ -43,7 +43,7 @@ function SearchForm({ search, onSearch }: { search: string; onSearch: (search: s
       <label className="min-w-0 flex-1">
         <span className="sr-only">Search places</span>
         <input
-          className="border-line focus:border-ink h-11 w-full border bg-white px-3 text-base outline-none"
+          className="border-line focus:border-ink h-11 w-full border bg-white px-3 text-base"
           defaultValue={search}
           id="place-search"
           name="q"
