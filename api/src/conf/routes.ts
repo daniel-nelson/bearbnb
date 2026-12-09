@@ -7,7 +7,6 @@ export default function routes(r: PsychicRouter) {
     r.namespace('host', r => {
       r.resources('places', r => {
         r.resources('rooms')
-
       })
     })
   })
