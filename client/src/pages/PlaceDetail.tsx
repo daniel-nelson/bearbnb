@@ -6,6 +6,7 @@ import { BookingForm } from '../components/BookingForm'
 import { ButtonLink } from '../components/Button'
 import { FavoriteToggle } from '../components/FavoriteToggle'
 import { Notice } from '../components/Notice'
+import { ReviewForm } from '../components/ReviewForm'
 import { Reviews } from '../components/Reviews'
 import { RoomCard } from '../components/RoomCard'
 import { SiteHeader } from '../components/SiteHeader'
@@ -75,6 +76,10 @@ export default function PlaceDetail() {
                 </p>
               )}
             </div>
+
+            {user && (
+              <ReviewForm key={place.data.id} placeId={place.data.id} placeTitle={place.data.title ?? 'this place'} />
+            )}
 
             {user && (
               <div className="border-line border-t p-4">
