@@ -3,9 +3,12 @@ import { getV1Places, getV1PlacesById } from './backend/generated'
 
 // Query options live together so a key and the request it caches can't drift apart
 export const placeQueries = {
+  // the prefix of every place query, for invalidating them all
+  all: ['places'] as const,
+
   list: (search: string) =>
     infiniteQueryOptions({
-      queryKey: ['places', 'list', search],
+      queryKey: [...placeQueries.all, 'list', search],
       queryFn: async ({ pageParam, signal }) => {
         const { data } = await getV1Places({
           query: { q: search || undefined, cursor: pageParam ?? undefined },
@@ -20,7 +23,7 @@ export const placeQueries = {
 
   detail: (id: string) =>
     queryOptions({
-      queryKey: ['places', 'detail', id],
+      queryKey: [...placeQueries.all, 'detail', id],
       queryFn: async ({ signal }) => {
         const { data } = await getV1PlacesById({ path: { id }, signal, throwOnError: true })
         return data

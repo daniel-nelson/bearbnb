@@ -1,4 +1,5 @@
 import { signOut } from 'firebase/auth'
+import { openConsentGate } from '../../lib/consentGate'
 import { auth } from '../../lib/firebase'
 import { router } from '../../router'
 import { ApiError } from './ApiError'
@@ -21,6 +22,10 @@ async function idToken() {
   return await auth.currentUser?.getIdToken()
 }
 
+// The body of the 403 the API raises until the current terms are accepted. Keep in
+// sync with TERMS_OF_SERVICE_REQUIRED_ERROR in api/src/conf/termsOfService.ts.
+const TERMS_OF_SERVICE_REQUIRED_ERROR = 'terms_of_service_required'
+
 client.setConfig({
   auth: idToken,
   baseUrl: baseUrl(),
@@ -34,6 +39,8 @@ client.interceptors.error.use(async (body, response) => {
     await signOut(auth)
     await router.navigate('/auth', { replace: true })
   }
+
+  if (response?.status === 403 && body === TERMS_OF_SERVICE_REQUIRED_ERROR) openConsentGate()
 
   return new ApiError(response?.status, body)
 })
