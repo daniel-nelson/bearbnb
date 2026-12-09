@@ -1,0 +1,61 @@
+# SECURITY — pnpm supply-chain hardening for this generated app.
+#
+# Dependency build scripts (postinstall, etc.) are the primary install-time
+# attack vector for Shai-Hulud-class npm worms. pnpm 10+ BLOCKS all dependency
+# lifecycle scripts by default; that default is left in place here. This app's
+# dependency tree needs no build scripts to run: esbuild ships prebuilt binaries
+# via optionalDependencies, msgpackr-extract ships prebuilt native binaries, and
+# puppeteer's browser is installed explicitly via `npx puppeteer browsers
+# install` — so all three are pinned to `false` (blocked) below.
+#
+# Why list them explicitly instead of relying on the block-by-default? pnpm 11
+# rewrites this file on every non-interactive install, appending any unlisted
+# build-script dependency as `<pkg>: set this to true or false` — an invalid
+# placeholder you'd have to resolve by hand (pnpm/pnpm#11574). Pre-declaring the
+# build-script deps this app ships keeps `pnpm install` from mutating the file.
+# If you ADD a dependency that genuinely needs to build, add ONLY that package
+# here with `true` — every `true` entry re-opens script execution, so keep them
+# minimal. A new transitive build-script dep will still surface as a placeholder
+# on first install; set it to `false` (or `true` if it truly must build).
+# `strictDepBuilds: false` keeps the blocked-script notice a warning, not a hard
+# install error.
+strictDepBuilds: false
+
+allowBuilds:
+  esbuild: false
+  msgpackr-extract: false
+  puppeteer: false
+
+# Don't install dependency versions published in the last 3 days (4320 min). Most
+# worm-injected releases are caught and unpublished inside that window, so the
+# cooldown rides it out. 3 days sits under the typical critical-CVE patch SLA, so
+# routine security patching never has to bypass it. @rvoh/* packages are excluded
+# because Psychic ships frequent releases that generated apps should pick up
+# immediately (and they come from the trusted first-party publisher). pnpm 11+
+# reads these settings only from this file; release-age keys in .npmrc are ignored.
+minimumReleaseAge: 4320
+
+minimumReleaseAgeExclude:
+  # Polly permits this Express patch, which updates its qs and path-to-regexp
+  # dependencies to patched compatible releases. Keep the exception exact so
+  # later Express releases still pass through the normal three-day cooldown.
+  - 'express@4.22.3'
+  - '@rvoh/*'
+
+# SECURITY — `pnpm audit` skips these two advisories and still reports every other.
+# Both are moderate advisories in minimatch, which this app reaches at a
+# vulnerable version only through dev tooling, never at runtime (the minimatch
+# 5.x that openapi-typescript brings in is outside both ranges):
+# - GHSA-g3hv-75wg-m249, a denial of service in minimatch >=7.0.0 <11.0.1,
+#   reached through eslint, typescript-eslint and nodemon;
+# - GHSA-c859-jr93-m5j4, minimatch.escape() output matching more or less than
+#   its input in minimatch >=7.4.0 <=11.0.7, reached through nodemon.
+# The only fix for each is minimatch 11, a major version: minimatch has no
+# fixed 10.x, and nodemon 3.1.14, its latest release, still requires minimatch
+# ^10.2.1. Remove an entry once those dev tools resolve a minimatch it does not
+# cover without it. This is the older spelling of pnpm 12's `audit.ignore`;
+# pnpm 12 still reads it, and pnpm 10 reads only it.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-g3hv-75wg-m249
+    - GHSA-c859-jr93-m5j4
