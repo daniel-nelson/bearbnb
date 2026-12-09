@@ -22,4 +22,10 @@
   body {
     @apply bg-canvas text-ink min-h-screen antialiased;
   }
+
+  /* one visible focus ring for every keyboard-focused control */
+  :focus-visible {
+    @apply outline-ink outline-2 outline-offset-2;
+    outline-style: solid;
+  }
 }

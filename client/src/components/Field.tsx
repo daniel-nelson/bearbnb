@@ -1,7 +1,7 @@
 import { useId, type ComponentProps } from 'react'
 
 const CONTROL =
-  'border-line text-ink placeholder:text-line-strong focus:border-ink mt-2 w-full border bg-white px-3 text-base outline-none transition disabled:opacity-60'
+  'border-line text-ink placeholder:text-line-strong focus:border-ink mt-2 w-full border bg-white px-3 text-base transition disabled:opacity-60'
 
 export function TextField({ label, id, ...props }: ComponentProps<'input'> & { label: string }) {
   const generatedId = useId()
