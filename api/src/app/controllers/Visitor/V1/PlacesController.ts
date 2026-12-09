@@ -1,4 +1,5 @@
 import Place from '#models/Place.js'
+import { ops } from '@rvoh/dream'
 import { OpenAPI } from '@rvoh/psychic'
 import VisitorV1BaseController from './BaseController.js'
 
@@ -12,11 +13,19 @@ export default class VisitorV1PlacesController extends VisitorV1BaseController {
     cursorPaginate: true,
     serializerKey: 'summaryForVisitors',
     fastJsonStringify: true,
+    query: {
+      q: { required: false, schema: 'string' },
+    },
   })
   public async index() {
-    const places = await Place.passthrough({ locale: this.locale })
-      .preloadFor('summaryForVisitors')
-      .cursorPaginate({ cursor: this.castParam('cursor', 'string', { allowNull: true }) })
+    let query = Place.passthrough({ locale: this.locale }).preloadFor('summaryForVisitors')
+
+    const q = this.castParam('q', 'string', { allowNull: true, maxLength: 200 })
+    if (q) query = query.where({ name: ops.ilike(`%${ops.like.escape(q)}%`) })
+
+    const places = await query.cursorPaginate({
+      cursor: this.castParam('cursor', 'string', { allowNull: true }),
+    })
     this.ok(places)
   }
 
