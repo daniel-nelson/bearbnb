@@ -18,7 +18,7 @@ export default class VisitorV1PlacesController extends VisitorV1BaseController {
     },
   })
   public async index() {
-    let query = Place.passthrough({ locale: this.locale }).preloadFor('summaryForVisitors')
+    let query = Place.passthrough(this.visitorPassthrough()).preloadFor('summaryForVisitors')
 
     const q = this.castParam('q', 'string', { allowNull: true, maxLength: 200 })
     if (q) query = query.where({ name: ops.ilike(`%${ops.like.escape(q)}%`) })
@@ -38,9 +38,15 @@ export default class VisitorV1PlacesController extends VisitorV1BaseController {
   })
   public async show() {
     this.ok(
-      await Place.passthrough({ locale: this.locale })
+      await Place.passthrough(this.visitorPassthrough())
         .preloadFor('forVisitors')
         .findOrFail(this.castParam('id', 'uuid')),
     )
+  }
+
+  // scopes `currentLocalizedText` to the request's locale, and `currentFavorite`
+  // to the signed-in Guest (a null guestId matches no Favorite)
+  private visitorPassthrough() {
+    return { locale: this.locale, guestId: this.currentGuest?.id ?? null }
   }
 }
