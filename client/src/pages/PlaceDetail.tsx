@@ -1,20 +1,63 @@
+import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router'
+import { placeQueries } from '../api/placeQueries'
 import { AppShell } from '../components/AppShell'
 import { ButtonLink } from '../components/Button'
 import { Notice } from '../components/Notice'
+import { RoomCard } from '../components/RoomCard'
 import { SiteHeader } from '../components/SiteHeader'
 
 export default function PlaceDetail() {
-  const { id } = useParams()
+  const { id } = useParams() as { id: string }
+  const place = useQuery(placeQueries.detail(id))
 
   return (
     <AppShell>
-      <SiteHeader right={<ButtonLink to="/">Browse places</ButtonLink>} />
+      <SiteHeader right={<ButtonLink to="/">All places</ButtonLink>} />
 
-      <section className="py-8">
-        <h1 className="text-3xl font-semibold">Place details</h1>
-        <Notice className="mt-6">Details for place {id} are coming soon.</Notice>
-      </section>
+      {place.isPending ? (
+        <Notice className="mt-10">Loading place...</Notice>
+      ) : !place.data ? (
+        <Notice className="mt-10" tone="error">
+          This place is not available right now.
+        </Notice>
+      ) : (
+        <section className="py-10 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10 lg:py-14">
+          <div className="min-w-0">
+            <h1 className="max-w-3xl text-4xl leading-[1.06] font-semibold break-words sm:text-6xl">
+              {place.data.title}
+            </h1>
+
+            {place.data.rooms.length > 0 && (
+              <section className="border-line mt-10 border-t pt-8">
+                <h2 className="mb-6 text-3xl font-semibold">Rooms</h2>
+                <ul className="grid gap-3 md:grid-cols-2">
+                  {place.data.rooms.map(room => (
+                    <RoomCard key={room.id} room={room} />
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
+
+          <aside className="border-line mt-8 self-start border bg-white lg:sticky lg:top-6 lg:mt-0">
+            <dl className="grid grid-cols-2">
+              <div className="border-line border-r p-4">
+                <dt className="text-muted text-sm font-medium">Sleeps</dt>
+                <dd className="mt-2 text-2xl font-semibold">{place.data.sleeps}</dd>
+              </div>
+              <div className="p-4">
+                <dt className="text-muted text-sm font-medium">Rooms</dt>
+                <dd className="mt-2 text-2xl font-semibold">{place.data.rooms.length}</dd>
+              </div>
+              <div className="border-line col-span-2 border-t p-4">
+                <dt className="text-muted text-sm font-medium">Style</dt>
+                <dd className="mt-2 text-lg font-semibold">{place.data.displayStyle}</dd>
+              </div>
+            </dl>
+          </aside>
+        </section>
+      )}
     </AppShell>
   )
 }
