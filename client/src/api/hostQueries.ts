@@ -1,5 +1,5 @@
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
-import { getV1Host, getV1HostPlaces } from './backend/generated'
+import { getV1Host, getV1HostPlaces, getV1HostPlacesById } from './backend/generated'
 
 export const hostQueries = {
   all: ['host'] as const,
@@ -24,5 +24,12 @@ export const hostQueries = {
       },
       initialPageParam: null as string | null,
       getNextPageParam: page => page.cursor,
+    }),
+
+  place: (id: string) =>
+    queryOptions({
+      queryKey: [...hostQueries.all, 'place', id],
+      queryFn: async ({ signal }) =>
+        (await getV1HostPlacesById({ path: { id }, signal, throwOnError: true })).data,
     }),
 }
