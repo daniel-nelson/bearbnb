@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { placeQueries } from '../api/placeQueries'
 import { AppShell } from '../components/AppShell'
+import { BookingForm } from '../components/BookingForm'
 import { ButtonLink } from '../components/Button'
 import { FavoriteToggle } from '../components/FavoriteToggle'
 import { Notice } from '../components/Notice'
@@ -58,6 +59,19 @@ export default function PlaceDetail() {
                 <dd className="mt-2 text-lg font-semibold">{place.data.displayStyle}</dd>
               </div>
             </dl>
+
+            <div className="border-line border-t">
+              {user ? (
+                <BookingForm key={place.data.id} placeId={place.data.id} />
+              ) : (
+                <p className="text-muted p-4 text-sm">
+                  <Link className="text-ink font-semibold underline" to="/auth">
+                    Sign in
+                  </Link>{' '}
+                  to request these dates.
+                </p>
+              )}
+            </div>
 
             {user && (
               <div className="border-line border-t p-4">
