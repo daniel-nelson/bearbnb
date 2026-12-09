@@ -75,15 +75,26 @@ export default class V1HostPlacesController extends V1HostBaseController {
   @OpenAPI(Place, {
     status: 204,
     tags: openApiTags,
-    description: 'Update a Place',
+    description: 'Update a Place, with multi-locale localized text',
     fastJsonStringify: true,
     requestBody: {
       params: paramSafeColumns,
+      combining: localizedTextsRequestBody,
     },
   })
   public async update() {
     const place = await this.place()
-    await place.update(this.extractParams(Place, paramSafeColumns))
+    const placeParams = this.extractParams(Place, paramSafeColumns)
+    const localizedTexts = this.extractLocalizedTexts()
+
+    if (!ReconcileLocalizedTexts.hasDefaultText(localizedTexts))
+      return this.badRequest({ errors: ReconcileLocalizedTexts.MISSING_DEFAULT_TEXT_ERRORS })
+
+    await ApplicationModel.transaction(async txn => {
+      await place.txn(txn).update(placeParams)
+      await ReconcileLocalizedTexts.call(place, localizedTexts, txn, { removeMissing: true })
+    })
+
     this.noContent()
   }
 

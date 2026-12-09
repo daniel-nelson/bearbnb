@@ -1284,6 +1284,11 @@ export type PatchV1HostPlacesByIdData = {
         name?: string;
         sleeps?: number;
         style?: 'cabin' | 'cave' | 'cottage' | 'dump' | 'lean_to' | 'tent' | 'treehouse';
+        localizedTexts?: Array<{
+            locale: 'en-US' | 'es-ES';
+            markdown: string | null;
+            title: string | null;
+        }>;
     };
     path: {
         id: string;

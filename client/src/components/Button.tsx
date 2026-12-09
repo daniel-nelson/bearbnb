@@ -7,6 +7,7 @@ const BASE =
 const VARIANTS = {
   primary: 'border-ink bg-ink hover:bg-ink-hover text-white',
   secondary: 'border-line text-ink-soft hover:border-line-strong hover:text-ink bg-white',
+  danger: 'border-danger-line text-danger hover:border-danger bg-white',
 }
 
 type Variant = keyof typeof VARIANTS
