@@ -6,6 +6,7 @@ import { BookingForm } from '../components/BookingForm'
 import { ButtonLink } from '../components/Button'
 import { FavoriteToggle } from '../components/FavoriteToggle'
 import { Notice } from '../components/Notice'
+import { Reviews } from '../components/Reviews'
 import { RoomCard } from '../components/RoomCard'
 import { SiteHeader } from '../components/SiteHeader'
 import { useSession } from '../lib/session'
@@ -42,6 +43,8 @@ export default function PlaceDetail() {
                 </ul>
               </section>
             )}
+
+            <Reviews placeId={place.data.id} />
           </div>
 
           <aside className="border-line mt-8 self-start border bg-white lg:sticky lg:top-6 lg:mt-0">
