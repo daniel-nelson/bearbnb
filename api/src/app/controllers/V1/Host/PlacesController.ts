@@ -1,8 +1,11 @@
 import { OpenAPI } from '@rvoh/psychic'
 import { DreamParamSafeColumnNames } from '@rvoh/dream/types'
+import { localizedTextParams, localizedTextsRequestBody } from '#controllers/helpers/localizedTextsRequest.js'
 import ApplicationModel from '#models/ApplicationModel.js'
 import HostPlace from '#models/HostPlace.js'
+import LocalizedText from '#models/LocalizedText.js'
 import Place from '#models/Place.js'
+import ReconcileLocalizedTexts from '#services/ReconcileLocalizedTexts.js'
 import V1HostBaseController from './BaseController.js'
 
 const openApiTags = ['places']
@@ -40,20 +43,28 @@ export default class V1HostPlacesController extends V1HostBaseController {
   @OpenAPI(Place, {
     status: 201,
     tags: openApiTags,
-    description: 'Create a Place',
+    description: 'Create a Place, with multi-locale localized text',
     fastJsonStringify: true,
     requestBody: {
       params: paramSafeColumns,
+      combining: localizedTextsRequestBody,
     },
   })
   public async create() {
+    const placeParams = this.extractParams(Place, paramSafeColumns)
+    const localizedTexts = this.extractLocalizedTexts()
+
+    if (!ReconcileLocalizedTexts.hasDefaultText(localizedTexts))
+      return this.badRequest({ errors: ReconcileLocalizedTexts.MISSING_DEFAULT_TEXT_ERRORS })
+
     let place = await ApplicationModel.transaction(async txn => {
-      const place = await Place.txn(txn).create(this.extractParams(Place, paramSafeColumns))
+      const place = await Place.txn(txn).create(placeParams)
       await HostPlace.txn(txn).create({ host: this.currentHost, place })
+      await ReconcileLocalizedTexts.call(place, localizedTexts, txn)
       return place
     })
 
-    if (place.isPersisted) place = await place.loadFor('default').execute()
+    place = await place.loadFor('default').execute()
     this.created(place)
   }
 
@@ -82,6 +93,10 @@ export default class V1HostPlacesController extends V1HostBaseController {
     const place = await this.place()
     await place.destroy()
     this.noContent()
+  }
+
+  private extractLocalizedTexts() {
+    return this.extractParams(LocalizedText, localizedTextParams, { key: 'localizedTexts', array: true })
   }
 
   private async place() {
