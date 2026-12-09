@@ -748,6 +748,7 @@ export const schema = {
       'deletedAt',
       'email',
       'encryptedPhone',
+      'firebaseUid',
       'id',
       'updatedAt',
     ],
@@ -780,12 +781,21 @@ export const schema = {
         isArray: false,
       },
       encryptedPhone: {
-        coercedType: {} as string,
+        coercedType: {} as string | null,
         enumType: null,
         enumArrayType: null,
         enumValues: null,
         dbType: 'text',
-        allowNull: false,
+        allowNull: true,
+        isArray: false,
+      },
+      firebaseUid: {
+        coercedType: {} as string | null,
+        enumType: null,
+        enumArrayType: null,
+        enumValues: null,
+        dbType: 'character varying',
+        allowNull: true,
         isArray: false,
       },
       id: {
@@ -811,8 +821,8 @@ export const schema = {
     jsonDecoratedColumns: [],
     encryptedAttributes: {
       phone: {
-        coercedType: {} as string,
-        writeType: {} as string,
+        coercedType: {} as string | null,
+        writeType: {} as string | null,
       },
     },
     associations: {
