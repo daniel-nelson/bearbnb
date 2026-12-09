@@ -46,11 +46,12 @@ describe('FirebaseAuth', () => {
       await expect(FirebaseAuth.userFromBearerToken('Bearer token')).rejects.toThrow(FirebaseAuthError)
     })
 
-    it('rejects a token without a verified email', async () => {
+    it('creates a User from a token whose email is not yet verified', async () => {
       stubVerification({ uid: 'unverified-user', email: 'unverified@example.com', email_verified: false })
 
-      expect(await FirebaseAuth.userFromBearerToken('Bearer unverified-token')).toBeNull()
-      expect(await User.where({ firebaseUid: 'unverified-user' }).exists()).toBe(false)
+      const user = await FirebaseAuth.userFromBearerToken('Bearer unverified-token')
+
+      expect(user).toMatchDreamModel(await User.findOrFailBy({ firebaseUid: 'unverified-user' }))
     })
 
     it('rejects the Firebase UID of a destroyed User', async () => {

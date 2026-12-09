@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app'
-import { connectAuthEmulator, getAuth } from 'firebase/auth'
+import { connectAuthEmulator, getAuth, inMemoryPersistence, initializeAuth } from 'firebase/auth'
 
 // Development and feature specs run against the Firebase Auth emulator, whose
 // "demo-" projects need no real credentials. Production must configure them.
@@ -26,7 +26,12 @@ const app = initializeApp({
   appId: config('VITE_FIREBASE_APP_ID', 'demo-app-id'),
 })
 
-export const auth = getAuth(app)
+// Firebase persists sessions in IndexedDB, which the browser reset between feature
+// specs does not clear, so specs keep theirs in memory only
+export const auth =
+  import.meta.env.VITE_PSYCHIC_ENV === 'test'
+    ? initializeAuth(app, { persistence: inMemoryPersistence })
+    : getAuth(app)
 
 if (emulatorHost) {
   connectAuthEmulator(auth, `http://${emulatorHost}`, { disableWarnings: true })

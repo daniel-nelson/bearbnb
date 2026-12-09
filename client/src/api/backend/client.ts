@@ -1,4 +1,7 @@
+import { signOut } from 'firebase/auth'
 import { auth } from '../../lib/firebase'
+import { router } from '../../router'
+import { ApiError } from './ApiError'
 import { client } from './generated/client.gen'
 
 function baseUrl() {
@@ -22,4 +25,15 @@ client.setConfig({
   auth: idToken,
   baseUrl: baseUrl(),
   credentials: 'omit',
+})
+
+client.interceptors.error.use(async (body, response) => {
+  // A 401 while signed in means the server no longer accepts this session. The
+  // auth page is exempt: it reports its own failures.
+  if (response?.status === 401 && auth.currentUser && router.state.location.pathname !== '/auth') {
+    await signOut(auth)
+    await router.navigate('/auth', { replace: true })
+  }
+
+  return new ApiError(response?.status, body)
 })
