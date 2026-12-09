@@ -42,3 +42,17 @@ export function CheckboxField({ label, id, ...props }: ComponentProps<'input'> &
     </div>
   )
 }
+
+export function SelectField({ label, id, ...props }: ComponentProps<'select'> & { label: string }) {
+  const generatedId = useId()
+  const inputId = id ?? generatedId
+
+  return (
+    <div>
+      <label className="text-ink-soft text-sm font-medium" htmlFor={inputId}>
+        {label}
+      </label>
+      <select className={`${CONTROL} h-11`} id={inputId} {...props} />
+    </div>
+  )
+}

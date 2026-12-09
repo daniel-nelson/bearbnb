@@ -705,7 +705,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** @description Create a Place */
+        /** @description Create a Place, with multi-locale localized text */
         post: {
             parameters: {
                 query?: {
@@ -723,6 +723,12 @@ export interface paths {
                         sleeps?: number;
                         /** @enum {string} */
                         style?: "cabin" | "cave" | "cottage" | "dump" | "lean_to" | "tent" | "treehouse";
+                        localizedTexts?: {
+                            /** @enum {string} */
+                            locale: "en-US" | "es-ES";
+                            markdown: string | null;
+                            title: string | null;
+                        }[];
                     };
                 };
             };
