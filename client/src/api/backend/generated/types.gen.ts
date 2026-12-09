@@ -1393,6 +1393,11 @@ export type PostV1HostPlacesByPlaceIdRoomsData = {
         bedTypes?: Array<'bunk' | 'cot' | 'king' | 'queen' | 'sofabed' | 'twin'>;
         position?: number | null;
         type?: 'Bathroom' | 'Bedroom' | 'Den' | 'Kitchen' | 'LivingRoom';
+        localizedTexts?: Array<{
+            locale: 'en-US' | 'es-ES';
+            markdown: string | null;
+            title: string | null;
+        }>;
     };
     path: {
         placeId: string;

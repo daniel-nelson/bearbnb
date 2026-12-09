@@ -907,7 +907,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** @description Create a Room */
+        /** @description Create a Room, with multi-locale localized text */
         post: {
             parameters: {
                 query?: {
@@ -930,6 +930,12 @@ export interface paths {
                         position?: number | null;
                         /** @enum {string} */
                         type?: "Bathroom" | "Bedroom" | "Den" | "Kitchen" | "LivingRoom";
+                        localizedTexts?: {
+                            /** @enum {string} */
+                            locale: "en-US" | "es-ES";
+                            markdown: string | null;
+                            title: string | null;
+                        }[];
                     };
                 };
             };

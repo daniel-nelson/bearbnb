@@ -1385,7 +1385,7 @@
         "tags": [
           "rooms"
         ],
-        "description": "Create a Room",
+        "description": "Create a Room, with multi-locale localized text",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1446,6 +1446,38 @@
                       "Kitchen",
                       "LivingRoom"
                     ]
+                  },
+                  "localizedTexts": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "locale",
+                        "title",
+                        "markdown"
+                      ],
+                      "properties": {
+                        "locale": {
+                          "type": "string",
+                          "enum": [
+                            "en-US",
+                            "es-ES"
+                          ]
+                        },
+                        "markdown": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
                   }
                 }
               }
