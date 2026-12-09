@@ -1,4 +1,4 @@
-import { Kysely, sql } from 'kysely'
+import { Kysely, sql, type SqlBool } from 'kysely'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function up(db: Kysely<any>): Promise<void> {
@@ -19,6 +19,15 @@ export async function up(db: Kysely<any>): Promise<void> {
     .createIndex('hosts_user_id')
     .on('hosts')
     .column('user_id')
+    .execute()
+
+  // at most one live Host per User
+  await db.schema
+    .createIndex('hosts_user_id_unique')
+    .on('hosts')
+    .column('user_id')
+    .unique()
+    .where(sql<SqlBool>`deleted_at IS NULL`)
     .execute()
 }
 
