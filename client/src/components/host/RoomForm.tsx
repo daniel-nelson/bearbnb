@@ -36,7 +36,7 @@ export function RoomForm({
   defaultValues?: {
     type: RoomTypesEnum
     position: number | null
-    bathOrShowerStyle?: BathOrShowerStylesEnum
+    bathOrShowerStyle?: BathOrShowerStylesEnum | null
     bedTypes?: BedTypesEnum[]
     appliances?: ApplianceTypesEnum[]
     localizedTexts: LocalizedText[]
@@ -128,7 +128,7 @@ function TypeFields({
 }: {
   type: RoomTypesEnum
   defaultValues?: {
-    bathOrShowerStyle?: BathOrShowerStylesEnum
+    bathOrShowerStyle?: BathOrShowerStylesEnum | null
     bedTypes?: BedTypesEnum[]
     appliances?: ApplianceTypesEnum[]
   }
@@ -137,7 +137,7 @@ function TypeFields({
     case 'Bathroom':
       return (
         <SelectField
-          defaultValue={defaultValues?.bathOrShowerStyle}
+          defaultValue={defaultValues?.bathOrShowerStyle ?? undefined}
           id="bath-or-shower-style"
           label="Bath or shower"
           name="bathOrShowerStyle"
