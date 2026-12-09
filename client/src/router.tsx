@@ -11,6 +11,14 @@ export const router = createBrowserRouter([
       { path: '/', element: <Home /> },
       { path: '/auth', element: <Auth /> },
       { path: '/places/:id', element: <PlaceDetail /> },
+      {
+        // host pages load only for those who go hosting
+        path: '/host',
+        lazy: async () => ({ Component: (await import('./pages/host/HostLayout')).default }),
+        children: [
+          { path: 'places', lazy: async () => ({ Component: (await import('./pages/host/HostPlaces')).default }) },
+        ],
+      },
     ],
   },
 ])
