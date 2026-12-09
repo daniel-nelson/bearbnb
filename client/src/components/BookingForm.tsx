@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '../api/backend/ApiError'
 import { postV1GuestBookings } from '../api/backend/generated'
+import { guestQueries } from '../api/guestQueries'
 import { placeQueries } from '../api/placeQueries'
 import { BookingCalendar, type Stay } from './BookingCalendar'
 import { Button } from './Button'
@@ -17,7 +18,12 @@ export function BookingForm({ placeId }: { placeId: string }) {
       return data
     },
     // settled, not just success: a 409 means the calendar shown is out of date
-    onSettled: () => queryClient.invalidateQueries({ queryKey: placeQueries.availability(placeId).queryKey }),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: placeQueries.availability(placeId).queryKey }),
+        // a new Booking can be reviewed
+        queryClient.invalidateQueries({ queryKey: guestQueries.all }),
+      ]),
   })
 
   function select(next: Stay) {
