@@ -3,13 +3,16 @@ import { useParams } from 'react-router'
 import { placeQueries } from '../api/placeQueries'
 import { AppShell } from '../components/AppShell'
 import { ButtonLink } from '../components/Button'
+import { FavoriteToggle } from '../components/FavoriteToggle'
 import { Notice } from '../components/Notice'
 import { RoomCard } from '../components/RoomCard'
 import { SiteHeader } from '../components/SiteHeader'
+import { useSession } from '../lib/session'
 
 export default function PlaceDetail() {
   const { id } = useParams() as { id: string }
   const place = useQuery(placeQueries.detail(id))
+  const user = useSession(session => session.user)
 
   return (
     <AppShell>
@@ -55,6 +58,12 @@ export default function PlaceDetail() {
                 <dd className="mt-2 text-lg font-semibold">{place.data.displayStyle}</dd>
               </div>
             </dl>
+
+            {user && (
+              <div className="border-line border-t p-4">
+                <FavoriteToggle className="w-full" place={place.data} />
+              </div>
+            )}
           </aside>
         </section>
       )}

@@ -5,8 +5,10 @@ import { placeQueries } from '../api/placeQueries'
 import { AccountControls } from '../components/AccountControls'
 import { AppShell } from '../components/AppShell'
 import { Button } from '../components/Button'
+import { FavoriteToggle } from '../components/FavoriteToggle'
 import { Notice } from '../components/Notice'
 import { SiteHeader } from '../components/SiteHeader'
+import { useSession } from '../lib/session'
 
 export default function Home() {
   // the search lives in the URL, so it survives reloads and the back button
@@ -61,6 +63,7 @@ function SearchForm({ search, onSearch }: { search: string; onSearch: (search: s
 
 function Places({ search }: { search: string }) {
   const places = useInfiniteQuery(placeQueries.list(search))
+  const user = useSession(session => session.user)
 
   if (places.isPending) return <Notice>Loading places...</Notice>
   if (!places.data) return <Notice tone="error">Places are not available right now.</Notice>
@@ -78,6 +81,11 @@ function Places({ search }: { search: string }) {
             <Link className="block flex-1 p-4 text-lg font-semibold break-words" to={`/places/${place.id}`}>
               {place.title}
             </Link>
+            {user && (
+              <div className="border-line border-t p-3">
+                <FavoriteToggle place={place} />
+              </div>
+            )}
           </li>
         ))}
       </ul>

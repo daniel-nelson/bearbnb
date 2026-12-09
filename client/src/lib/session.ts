@@ -1,5 +1,6 @@
 import { onAuthStateChanged, type User } from 'firebase/auth'
 import { create } from 'zustand'
+import { closeConsentGate } from './consentGate'
 import { auth } from './firebase'
 import { queryClient } from './queryClient'
 
@@ -17,7 +18,10 @@ onAuthStateChanged(auth, user => {
 
   // API responses depend on who asked (e.g. which places are favorited), so
   // everything cached is stale once that changes
-  if (previous.ready && previous.user?.uid !== user?.uid) void queryClient.resetQueries()
+  if (previous.ready && previous.user?.uid !== user?.uid) {
+    closeConsentGate()
+    void queryClient.resetQueries()
+  }
 })
 
 export function displayNameFor(user: User) {
