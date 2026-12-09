@@ -1,5 +1,5 @@
 import { DreamMigrationHelpers } from '@rvoh/dream/db'
-import { Kysely, sql } from 'kysely'
+import { Kysely, sql, type SqlBool } from 'kysely'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function up(db: Kysely<any>): Promise<void> {
@@ -12,11 +12,20 @@ export async function up(db: Kysely<any>): Promise<void> {
         .primaryKey()
         .defaultTo(sql`uuidv7()`),
     )
-    .addColumn('email', sql`citext`, col => col.notNull().unique())
+    .addColumn('email', sql`citext`, col => col.notNull())
     .addColumn('encrypted_phone', 'text', col => col.notNull())
     .addColumn('created_at', 'timestamp', col => col.notNull())
     .addColumn('updated_at', 'timestamp', col => col.notNull())
     .addColumn('deleted_at', 'timestamp')
+    .execute()
+
+  // Soft-deleted rows stay in the table, so only live rows reserve an email address
+  await db.schema
+    .createIndex('users_email_unique')
+    .on('users')
+    .column('email')
+    .unique()
+    .where(sql<SqlBool>`deleted_at IS NULL`)
     .execute()
 }
 
