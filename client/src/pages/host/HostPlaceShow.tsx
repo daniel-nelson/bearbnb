@@ -1,7 +1,10 @@
-import { useQuery } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router'
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, useNavigate, useParams } from 'react-router'
+import { deleteV1HostPlacesById } from '../../api/backend/generated'
 import { hostQueries } from '../../api/hostQueries'
-import { ButtonLink } from '../../components/Button'
+import { Button, ButtonLink } from '../../components/Button'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { LocalizedTextList } from '../../components/host/LocalizedTextList'
 import { QueryStatus } from '../../components/host/QueryStatus'
 import { Notice } from '../../components/Notice'
@@ -25,7 +28,10 @@ export default function HostPlaceShow() {
         <>
           <div className="mt-2 mb-6 flex flex-wrap items-end justify-between gap-4">
             <h1 className="text-3xl font-semibold break-words">{place.data.name}</h1>
-            <ButtonLink to={`/host/places/${id}/edit`}>Edit place</ButtonLink>
+            <div className="flex gap-2">
+              <ButtonLink to={`/host/places/${id}/edit`}>Edit place</ButtonLink>
+              <DeletePlace id={id} name={place.data.name} />
+            </div>
           </div>
 
           <dl className="border-line grid grid-cols-2 border bg-white">
@@ -62,6 +68,47 @@ export default function HostPlaceShow() {
             </ul>
           )}
         </>
+      )}
+    </>
+  )
+}
+
+function DeletePlace({ id, name }: { id: string; name: string }) {
+  const [confirming, setConfirming] = useState(false)
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const destroy = useMutation({
+    mutationFn: () => deleteV1HostPlacesById({ path: { id }, throwOnError: true }),
+    onSuccess: async () => {
+      // leave first, so nothing refetches the Place that is gone
+      await navigate('/host/places')
+      queryClient.removeQueries({ queryKey: hostQueries.place(id).queryKey })
+      await queryClient.invalidateQueries({ queryKey: hostQueries.all })
+    },
+  })
+
+  return (
+    <>
+      <Button
+        onClick={() => {
+          destroy.reset()
+          setConfirming(true)
+        }}
+        variant="danger"
+      >
+        Delete place
+      </Button>
+      {confirming && (
+        <ConfirmDialog
+          confirmLabel="Yes, delete"
+          failed={destroy.isError}
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => destroy.mutate()}
+          pending={destroy.isPending}
+          title={`Delete ${name}?`}
+        >
+          This removes the place and its rooms from BearBnB.
+        </ConfirmDialog>
       )}
     </>
   )

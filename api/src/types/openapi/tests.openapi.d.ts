@@ -820,7 +820,7 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        /** @description Update a Place */
+        /** @description Update a Place, with multi-locale localized text */
         patch: {
             parameters: {
                 query?: never;
@@ -837,6 +837,12 @@ export interface paths {
                         sleeps?: number;
                         /** @enum {string} */
                         style?: "cabin" | "cave" | "cottage" | "dump" | "lean_to" | "tent" | "treehouse";
+                        localizedTexts?: {
+                            /** @enum {string} */
+                            locale: "en-US" | "es-ES";
+                            markdown: string | null;
+                            title: string | null;
+                        }[];
                     };
                 };
             };

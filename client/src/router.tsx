@@ -19,6 +19,7 @@ export const router = createBrowserRouter([
           { path: 'places', lazy: async () => ({ Component: (await import('./pages/host/HostPlaces')).default }) },
           { path: 'places/new', lazy: async () => ({ Component: (await import('./pages/host/HostPlaceNew')).default }) },
           { path: 'places/:id', lazy: async () => ({ Component: (await import('./pages/host/HostPlaceShow')).default }) },
+          { path: 'places/:id/edit', lazy: async () => ({ Component: (await import('./pages/host/HostPlaceEdit')).default }) },
         ],
       },
     ],
