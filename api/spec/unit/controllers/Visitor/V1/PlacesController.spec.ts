@@ -66,7 +66,6 @@ describe('Visitor/V1/PlacesController', () => {
         const { body } = await subject(place, 200)
 
         expect(body).toEqual(expectedShowBody({ place, kitchen, bathroom, bedroom, den, livingRoom }))
-        expect(body).toHaveProperty('rooms.length', 5)
       })
     })
   })
@@ -122,7 +121,6 @@ describe('Visitor/V1/PlacesController', () => {
         const { body } = await subject(place, 200)
 
         expect(body).toEqual(expectedShowBody({ place, kitchen, bathroom, bedroom, den, livingRoom }))
-        expect(body).toHaveProperty('rooms.length', 5)
       })
     })
   })
@@ -170,8 +168,7 @@ function expectedShowBody({
     style: 'cabin',
     displayStyle: 'cabaña rústica',
 
-    // Rooms have no order yet, so the spec can't expect one
-    rooms: expect.arrayContaining([
+    rooms: [
       {
         id: kitchen.id,
         type: 'Kitchen',
@@ -221,6 +218,6 @@ function expectedShowBody({
         displayType: 'sala de estar',
         title: 'The Spanish livingRoom title',
       },
-    ]) as unknown,
+    ],
   }
 }
