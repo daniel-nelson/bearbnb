@@ -1,7 +1,11 @@
 import Place from '#models/Place.js'
+import Room from '#models/Room.js'
 import User from '#models/User.js'
+import { CalendarDate } from '@rvoh/dream'
 import { PsychicServer } from '@rvoh/psychic'
 import { OpenapiSpecRequest } from '@rvoh/psychic-spec-helpers'
+import createBooking from '#spec/factories/BookingFactory.js'
+import createFavorite from '#spec/factories/FavoriteFactory.js'
 import createLocalizedText from '#spec/factories/LocalizedTextFactory.js'
 import createPlace from '#spec/factories/PlaceFactory.js'
 import createBathroom from '#spec/factories/Room/BathroomFactory.js'
@@ -24,8 +28,12 @@ describe('Visitor/V1/PlacesController', () => {
     })
 
     describe('GET index', () => {
-      const subject = async <StatusCode extends 200 | 400>(expectedStatus: StatusCode) => {
+      const subject = async <StatusCode extends 200 | 400>(
+        expectedStatus: StatusCode,
+        query: { q?: string } = {},
+      ) => {
         return request.get('/v1/places', expectedStatus, {
+          query,
           headers: {
             'accept-language': 'es-ES',
           },
@@ -40,6 +48,61 @@ describe('Visitor/V1/PlacesController', () => {
 
         expect(body.results).toEqual([
           {
+            favoriteId: null,
+            favorited: false,
+            id: place.id,
+            title: 'The Spanish title',
+          },
+        ])
+      })
+
+      it('filters Places by search query', async () => {
+        const matchingPlace = await createPlace({ name: 'Riverbend Cabin' })
+        await createLocalizedText({ localizable: matchingPlace, locale: 'es-ES', title: 'The River title' })
+
+        await createPlace({ name: 'High Branch Treehouse' })
+
+        const { body } = await subject(200, { q: 'river' })
+
+        expect(body.results).toEqual([
+          {
+            favoriteId: null,
+            favorited: false,
+            id: matchingPlace.id,
+            title: 'The River title',
+          },
+        ])
+      })
+
+      it('returns this Guest favorite metadata', async () => {
+        const place = await createPlace()
+        await createLocalizedText({ localizable: place, locale: 'es-ES', title: 'The Spanish title' })
+        const guest = await user.associationQuery('guest').firstOrFail()
+        const favorite = await createFavorite({ guest, place })
+
+        const { body } = await subject(200)
+
+        expect(body.results).toEqual([
+          {
+            favoriteId: favorite.id,
+            favorited: true,
+            id: place.id,
+            title: 'The Spanish title',
+          },
+        ])
+      })
+
+      it('omits favorite metadata for another Guest', async () => {
+        const place = await createPlace()
+        await createLocalizedText({ localizable: place, locale: 'es-ES', title: 'The Spanish title' })
+        await createFavorite({ place })
+
+        const { body } = await subject(200)
+
+        expect(body.results).toEqual([
+          {
+            favoriteId: null,
+            favorited: false,
             id: place.id,
             title: 'The Spanish title',
           },
@@ -66,6 +129,140 @@ describe('Visitor/V1/PlacesController', () => {
         const { body } = await subject(place, 200)
 
         expect(body).toEqual(expectedShowBody({ place, kitchen, bathroom, bedroom, den, livingRoom }))
+      })
+
+      it('returns this Guest favorite metadata', async () => {
+        const place = await createPlace({ style: 'cabin', sleeps: 3 })
+        await createLocalizedText({ localizable: place, locale: 'es-ES', title: 'The Spanish place title' })
+        const { kitchen, bathroom, bedroom, den, livingRoom } = await createRoomsForPlace(place)
+        const guest = await user.associationQuery('guest').firstOrFail()
+        const favorite = await createFavorite({ guest, place })
+
+        const { body } = await subject(place, 200)
+
+        expect(body).toEqual(
+          expectedShowBody({ place, kitchen, bathroom, bedroom, den, livingRoom, favoriteId: favorite.id }),
+        )
+      })
+    })
+
+    // Visitor-facing localized content falls back to the always-present en-US
+    // LocalizedText when the requested locale has no row, so a Host can save partial
+    // non-default translations without blanking Visitor pages. Both cases are covered:
+    // the requested locale exists and overrides the fallback, and it is missing and
+    // returns en-US.
+    describe('en-US fallback for the requested locale', () => {
+      async function setEnglishTitle(owner: Place | Room, title: string) {
+        const en = await owner.associationQuery('localizedTexts').firstOrFail()
+        await en.update({ title })
+        return en
+      }
+
+      describe('GET index', () => {
+        it('falls back to the en-US title when the requested locale has no LocalizedText', async () => {
+          const place = await createPlace()
+          await setEnglishTitle(place, 'English index title')
+
+          const { body } = await request.get('/v1/places', 200, {
+            headers: { 'accept-language': 'es-ES' },
+          })
+
+          expect(body.results).toEqual([
+            { favoriteId: null, favorited: false, id: place.id, title: 'English index title' },
+          ])
+        })
+
+        it('uses the requested-locale title when it exists, overriding the en-US fallback', async () => {
+          const place = await createPlace()
+          await setEnglishTitle(place, 'English index title')
+          await createLocalizedText({ localizable: place, locale: 'es-ES', title: 'Título en español' })
+
+          const { body } = await request.get('/v1/places', 200, {
+            headers: { 'accept-language': 'es-ES' },
+          })
+
+          expect(body.results).toEqual([
+            { favoriteId: null, favorited: false, id: place.id, title: 'Título en español' },
+          ])
+        })
+      })
+
+      describe('GET show', () => {
+        it('falls back to the en-US title for the Place and its Rooms when the requested locale is missing', async () => {
+          const place = await createPlace({ style: 'cabin', sleeps: 2 })
+          await setEnglishTitle(place, 'English place title')
+
+          const den = await createDen({ place })
+          await setEnglishTitle(den, 'English den title')
+
+          const { body } = await request.get('/v1/places/{id}', 200, {
+            id: place.id,
+            headers: { 'accept-language': 'es-ES' },
+          })
+
+          expect(body.title).toEqual('English place title')
+          // Code-driven enum labels (displayType) still translate to Spanish; only the
+          // data-driven LocalizedText title falls back to en-US.
+          expect(body.rooms).toEqual([
+            { id: den.id, type: 'Den', displayType: 'estudio', title: 'English den title' },
+          ])
+        })
+
+        it('uses the requested-locale title when it exists, overriding the en-US fallback', async () => {
+          const place = await createPlace({ style: 'cabin', sleeps: 2 })
+          await setEnglishTitle(place, 'English place title')
+          await createLocalizedText({ localizable: place, locale: 'es-ES', title: 'Título del lugar' })
+
+          const den = await createDen({ place })
+          await setEnglishTitle(den, 'English den title')
+          await createLocalizedText({ localizable: den, locale: 'es-ES', title: 'Título del estudio' })
+
+          const { body } = await request.get('/v1/places/{id}', 200, {
+            id: place.id,
+            headers: { 'accept-language': 'es-ES' },
+          })
+
+          expect(body.title).toEqual('Título del lugar')
+          expect(body.rooms).toEqual([
+            { id: den.id, type: 'Den', displayType: 'estudio', title: 'Título del estudio' },
+          ])
+        })
+      })
+    })
+
+    describe('GET availability', () => {
+      const subject = async <StatusCode extends 200 | 400 | 404>(
+        place: Place,
+        expectedStatus: StatusCode,
+      ) => {
+        return request.get('/v1/places/{id}/availability', expectedStatus, {
+          id: place.id,
+        })
+      }
+
+      it('returns occupied booking ranges with exclusive checkout dates', async () => {
+        const place = await createPlace()
+        const startsOn = CalendarDate.today().plus({ days: 2 })
+        const checkoutOn = startsOn.plus({ days: 3 })
+        await createBooking({ place, startsOn, endsOn: checkoutOn })
+        await createBooking({ place, startsOn: checkoutOn, endsOn: checkoutOn.plus({ days: 2 }) })
+        await createBooking()
+
+        const { body } = await subject(place, 200)
+
+        expect(body).toEqual({
+          placeId: place.id,
+          occupiedRanges: [
+            {
+              startsOn: startsOn.toISO(),
+              endsOn: checkoutOn.toISO(),
+            },
+            {
+              startsOn: checkoutOn.toISO(),
+              endsOn: checkoutOn.plus({ days: 2 }).toISO(),
+            },
+          ],
+        })
       })
     })
   })
@@ -79,8 +276,12 @@ describe('Visitor/V1/PlacesController', () => {
     })
 
     describe('GET index', () => {
-      const subject = async <StatusCode extends 200 | 400>(expectedStatus: StatusCode) => {
+      const subject = async <StatusCode extends 200 | 400>(
+        expectedStatus: StatusCode,
+        query: { q?: string } = {},
+      ) => {
         return request.get('/v1/places', expectedStatus, {
+          query,
           headers: {
             'accept-language': 'es-ES',
           },
@@ -95,8 +296,28 @@ describe('Visitor/V1/PlacesController', () => {
 
         expect(body.results).toEqual([
           {
+            favoriteId: null,
+            favorited: false,
             id: place.id,
             title: 'The Spanish title',
+          },
+        ])
+      })
+
+      it('filters Places by search query', async () => {
+        const matchingPlace = await createPlace({ name: 'Riverbend Cabin' })
+        await createLocalizedText({ localizable: matchingPlace, locale: 'es-ES', title: 'The River title' })
+
+        await createPlace({ name: 'High Branch Treehouse' })
+
+        const { body } = await subject(200, { q: 'river' })
+
+        expect(body.results).toEqual([
+          {
+            favoriteId: null,
+            favorited: false,
+            id: matchingPlace.id,
+            title: 'The River title',
           },
         ])
       })
@@ -121,6 +342,37 @@ describe('Visitor/V1/PlacesController', () => {
         const { body } = await subject(place, 200)
 
         expect(body).toEqual(expectedShowBody({ place, kitchen, bathroom, bedroom, den, livingRoom }))
+      })
+    })
+
+    describe('GET availability', () => {
+      const subject = async <StatusCode extends 200 | 400 | 404>(
+        place: Place,
+        expectedStatus: StatusCode,
+      ) => {
+        return request.get('/v1/places/{id}/availability', expectedStatus, {
+          id: place.id,
+        })
+      }
+
+      it('returns occupied booking ranges', async () => {
+        const place = await createPlace()
+        const startsOn = CalendarDate.today().plus({ days: 2 })
+        const endsOn = startsOn.plus({ days: 3 })
+        await createBooking({ place, startsOn, endsOn })
+        await createBooking()
+
+        const { body } = await subject(place, 200)
+
+        expect(body).toEqual({
+          placeId: place.id,
+          occupiedRanges: [
+            {
+              startsOn: startsOn.toISO(),
+              endsOn: endsOn.toISO(),
+            },
+          ],
+        })
       })
     })
   })
@@ -160,8 +412,11 @@ function expectedShowBody({
   bedroom,
   den,
   livingRoom,
-}: Awaited<ReturnType<typeof createRoomsForPlace>> & { place: Place }) {
+  favoriteId = null,
+}: Awaited<ReturnType<typeof createRoomsForPlace>> & { favoriteId?: string | null; place: Place }) {
   return {
+    favoriteId,
+    favorited: !!favoriteId,
     id: place.id,
     sleeps: 3,
     title: 'The Spanish place title',

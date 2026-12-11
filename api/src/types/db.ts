@@ -142,6 +142,26 @@ export const RoomTypesEnumValues = [
 
 export type Timestamp = ColumnType<DateTime | CalendarDate>
 
+export interface Bookings {
+  createdAt: Timestamp
+  deletedAt: Timestamp | null
+  endsOn: Timestamp
+  guestId: string
+  id: Generated<string>
+  placeId: string
+  startsOn: Timestamp
+  updatedAt: Timestamp
+}
+
+export interface Favorites {
+  createdAt: Timestamp
+  deletedAt: Timestamp | null
+  guestId: string
+  id: Generated<string>
+  placeId: string
+  updatedAt: Timestamp
+}
+
 export interface Guests {
   createdAt: Timestamp
   deletedAt: Timestamp | null
@@ -163,6 +183,8 @@ export interface Hosts {
   createdAt: Timestamp
   deletedAt: Timestamp | null
   id: Generated<string>
+  legalName: string
+  signedHostAgreementAt: Timestamp
   updatedAt: Timestamp
   userId: string
 }
@@ -189,6 +211,16 @@ export interface Places {
   updatedAt: Timestamp
 }
 
+export interface Reviews {
+  body: string
+  bookingId: string
+  createdAt: Timestamp
+  deletedAt: Timestamp | null
+  id: Generated<string>
+  rating: number
+  updatedAt: Timestamp
+}
+
 export interface Rooms {
   appliances: Generated<ArrayType<ApplianceTypesEnum>>
   bathOrShowerStyle: BathOrShowerStylesEnum | null
@@ -206,27 +238,36 @@ export interface Users {
   createdAt: Timestamp
   deletedAt: Timestamp | null
   email: string
-  encryptedPhone: string
+  encryptedPhone: string | null
+  firebaseUid: string | null
   id: Generated<string>
+  tosAcceptedAt: Timestamp | null
+  tosVersion: string | null
   updatedAt: Timestamp
 }
 
 export interface DB {
+  bookings: Bookings
+  favorites: Favorites
   guests: Guests
   host_places: HostPlaces
   hosts: Hosts
   localized_texts: LocalizedTexts
   places: Places
+  reviews: Reviews
   rooms: Rooms
   users: Users
 }
 
 export class DBClass {
+  bookings: Bookings
+  favorites: Favorites
   guests: Guests
   host_places: HostPlaces
   hosts: Hosts
   localized_texts: LocalizedTexts
   places: Places
+  reviews: Reviews
   rooms: Rooms
   users: Users
 }

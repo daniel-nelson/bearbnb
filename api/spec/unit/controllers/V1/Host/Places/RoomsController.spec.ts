@@ -60,18 +60,22 @@ describe('V1/Host/Places/RoomsController', () => {
       })
     }
 
-    it('returns the specified Room', async () => {
-      const room = await createKitchen({ place })
+    it('returns the specified Room with localized text rows and type-specific fields', async () => {
+      const room = await createKitchen({ place, appliances: ['oven'] })
 
       const { body } = await show(room, 200)
 
       expect(body).toEqual(
         expect.objectContaining({
           id: room.id,
-          type: room.type,
+          type: 'Kitchen',
           position: room.position,
+          appliances: ['oven'],
         }),
       )
+
+      // localized text rows for editing/display (the auto-created en-US row)
+      expect(body.localizedTexts).toEqual([expect.objectContaining({ locale: 'en-US' })])
     })
 
     context('Room created by another Place', () => {
@@ -94,15 +98,25 @@ describe('V1/Host/Places/RoomsController', () => {
       })
     }
 
-    it('creates a Room for this Place', async () => {
+    it('creates a typed Room for this Place with multi-locale localized text', async () => {
       const { body } = await create({
         type: 'Kitchen',
         appliances: ['oven', 'stove'],
+        localizedTexts: [
+          { locale: 'en-US', title: 'Chef kitchen', markdown: 'Fully equipped' },
+          { locale: 'es-ES', title: 'Cocina de chef', markdown: 'Totalmente equipada' },
+        ],
       }, 201)
 
       const room = await place.associationQuery('rooms').firstOrFail()
       expect(room.type).toEqual('Kitchen')
       expect((room as Kitchen).appliances).toEqual(['oven', 'stove'])
+
+      const localizedTexts = await room.associationQuery('localizedTexts').order('locale').all()
+      expect(localizedTexts.map(text => [text.locale, text.title, text.markdown])).toEqual([
+        ['en-US', 'Chef kitchen', 'Fully equipped'],
+        ['es-ES', 'Cocina de chef', 'Totalmente equipada'],
+      ])
 
       expect(body).toEqual(
         expect.objectContaining({
@@ -111,6 +125,28 @@ describe('V1/Host/Places/RoomsController', () => {
           appliances: ['oven', 'stove'],
         }),
       )
+    })
+
+    it('creates a Room with only the default locale', async () => {
+      await create({
+        type: 'Den',
+        localizedTexts: [{ locale: 'en-US', title: 'Cozy den', markdown: 'A warm space' }],
+      }, 201)
+
+      const room = await place.associationQuery('rooms').firstOrFail()
+      expect(room.type).toEqual('Den')
+
+      const localizedTexts = await room.associationQuery('localizedTexts').all()
+      expect(localizedTexts.map(text => text.locale)).toEqual(['en-US'])
+    })
+
+    it('returns 400 when the default-locale title and description are missing', async () => {
+      await create({
+        type: 'Kitchen',
+        localizedTexts: [{ locale: 'es-ES', title: 'Cocina', markdown: 'Equipada' }],
+      }, 400)
+
+      expect(await place.associationQuery('rooms').first()).toBeNull()
     })
   })
 
@@ -127,15 +163,62 @@ describe('V1/Host/Places/RoomsController', () => {
       })
     }
 
-    it('updates the Room', async () => {
+    it('updates the Room type-specific fields and default-locale text', async () => {
       const room = await createKitchen({ place, appliances: ['microwave'] })
 
       await update(room, {
         appliances: ['dishwasher'],
+        localizedTexts: [{ locale: 'en-US', title: 'Updated title', markdown: 'Updated body' }],
       }, 204)
 
       await room.reload()
       expect(room.appliances).toEqual(['dishwasher'])
+
+      const localizedTexts = await room.associationQuery('localizedTexts').order('locale').all()
+      expect(localizedTexts.map(text => [text.locale, text.title, text.markdown])).toEqual([
+        ['en-US', 'Updated title', 'Updated body'],
+      ])
+    })
+
+    it('adds a non-default locale row', async () => {
+      const room = await createKitchen({ place })
+
+      await update(room, {
+        localizedTexts: [
+          { locale: 'en-US', title: 'English title', markdown: 'English body' },
+          { locale: 'es-ES', title: 'Título', markdown: 'Cuerpo' },
+        ],
+      }, 204)
+
+      const localizedTexts = await room.associationQuery('localizedTexts').order('locale').all()
+      expect(localizedTexts.map(text => [text.locale, text.title, text.markdown])).toEqual([
+        ['en-US', 'English title', 'English body'],
+        ['es-ES', 'Título', 'Cuerpo'],
+      ])
+    })
+
+    it('removes a non-default locale row omitted from the payload', async () => {
+      const room = await createKitchen({ place })
+      await room.createAssociation('localizedTexts', { locale: 'es-ES', title: 'Título', markdown: 'Cuerpo' })
+
+      await update(room, {
+        localizedTexts: [{ locale: 'en-US', title: 'English title', markdown: 'English body' }],
+      }, 204)
+
+      const localizedTexts = await room.associationQuery('localizedTexts').order('locale').all()
+      expect(localizedTexts.map(text => text.locale)).toEqual(['en-US'])
+    })
+
+    it('returns 400 when the default-locale title and description are missing', async () => {
+      const room = await createKitchen({ place, appliances: ['microwave'] })
+
+      await update(room, {
+        appliances: ['dishwasher'],
+        localizedTexts: [{ locale: 'es-ES', title: 'Título', markdown: 'Cuerpo' }],
+      }, 400)
+
+      await room.reload()
+      expect(room.appliances).toEqual(['microwave'])
     })
 
     context('a Room created by another Place', () => {
@@ -144,6 +227,7 @@ describe('V1/Host/Places/RoomsController', () => {
 
         await update(room, {
           appliances: ['dishwasher'],
+          localizedTexts: [{ locale: 'en-US', title: 'Updated title', markdown: 'Updated body' }],
         }, 404)
 
         await room.reload()
@@ -175,6 +259,47 @@ describe('V1/Host/Places/RoomsController', () => {
         await destroy(room, 404)
 
         expect(await Room.find(room.id)).toMatchDreamModel(room)
+      })
+    })
+  })
+
+  // Nested Host Room endpoints extend V1HostBaseController, whose loadCurrentHost
+  // BeforeAction forbids the request when the signed-in User has no Host — so Rooms are
+  // unreachable until Host setup is complete, independent of Place ownership.
+  context('before Host setup (the signed-in User has no Host)', () => {
+    let hostlessRequest: SpecRequestType
+
+    beforeEach(async () => {
+      const hostlessUser = await createUser()
+      hostlessRequest = await session(hostlessUser)
+    })
+
+    it('forbids every nested Host Room endpoint with a 403', async () => {
+      const room = await createKitchen({ place })
+
+      await hostlessRequest.get('/v1/host/places/{placeId}/rooms', 403, { placeId: place.id })
+      await hostlessRequest.get('/v1/host/places/{placeId}/rooms/{id}', 403, {
+        placeId: place.id,
+        id: room.id,
+      })
+      await hostlessRequest.post('/v1/host/places/{placeId}/rooms', 403, {
+        placeId: place.id,
+        data: {
+          type: 'Kitchen',
+          appliances: ['oven'],
+          localizedTexts: [{ locale: 'en-US', title: 'Kitchen', markdown: 'Body' }],
+        },
+      })
+      await hostlessRequest.patch('/v1/host/places/{placeId}/rooms/{id}', 403, {
+        placeId: place.id,
+        id: room.id,
+        data: {
+          localizedTexts: [{ locale: 'en-US', title: 'Updated', markdown: 'Body' }],
+        },
+      })
+      await hostlessRequest.delete('/v1/host/places/{placeId}/rooms/{id}', 403, {
+        placeId: place.id,
+        id: room.id,
       })
     })
   })

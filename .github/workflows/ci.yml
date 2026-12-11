@@ -67,14 +67,20 @@ jobs:
       REPLICA_DB_HOST: localhost
       REPLICA_DB_PORT: "5432"
       DREAM_PARALLEL_TESTS: "2"
+      FIREBASE_PROJECT_ID: "demo-bearbnb"
       # TEST-ONLY throwaway encryption keys for the ephemeral CI database. Safe to
       # commit (they protect nothing real). Do NOT reuse these in any other env.
       APP_ENCRYPTION_KEY: "ZuG7NIFLSxbBi4XIFsEhzFFkSLf1SaNFkUvX+B3ct+8="
       COLUMN_ENCRYPTION_KEY: "cUh7Aw8rNJniJoW4vOsNxOsCxnoFNOqh3Xz5FE6zunc="
       # Required for browser-based feature specs: Psychic's CORS middleware reads this
       # to allow requests from the Vite dev servers. Must match CLIENT_APP_HOST,
-      # ADMIN_APP_HOST, and INTERNAL_APP_HOST in .env.test.
+      # ADMIN_APP_HOST, and INTERNAL_APP_HOST below.
       CORS_HOSTS: '["http://localhost:3050", "http://localhost:3051", "http://localhost:3052"]'
+      CLIENT_APP_HOST: "http://localhost:3050"
+      ADMIN_APP_HOST: "http://localhost:3051"
+      INTERNAL_APP_HOST: "http://localhost:3052"
+      # Feature specs sign in against the Firebase Auth emulator (started by the feature specs' globalSetup)
+      FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9099"
     defaults:
       run:
         working-directory: ./api
@@ -136,14 +142,20 @@ jobs:
       REPLICA_DB_HOST: localhost
       REPLICA_DB_PORT: "5432"
       DREAM_PARALLEL_TESTS: "2"
+      FIREBASE_PROJECT_ID: "demo-bearbnb"
       # TEST-ONLY throwaway encryption keys for the ephemeral CI database. Safe to
       # commit (they protect nothing real). Do NOT reuse these in any other env.
       APP_ENCRYPTION_KEY: "ZuG7NIFLSxbBi4XIFsEhzFFkSLf1SaNFkUvX+B3ct+8="
       COLUMN_ENCRYPTION_KEY: "cUh7Aw8rNJniJoW4vOsNxOsCxnoFNOqh3Xz5FE6zunc="
       # Required for browser-based feature specs: Psychic's CORS middleware reads this
       # to allow requests from the Vite dev servers. Must match CLIENT_APP_HOST,
-      # ADMIN_APP_HOST, and INTERNAL_APP_HOST in .env.test.
+      # ADMIN_APP_HOST, and INTERNAL_APP_HOST below.
       CORS_HOSTS: '["http://localhost:3050", "http://localhost:3051", "http://localhost:3052"]'
+      CLIENT_APP_HOST: "http://localhost:3050"
+      ADMIN_APP_HOST: "http://localhost:3051"
+      INTERNAL_APP_HOST: "http://localhost:3052"
+      # Feature specs sign in against the Firebase Auth emulator (started by the feature specs' globalSetup)
+      FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9099"
     defaults:
       run:
         working-directory: ./api
@@ -223,14 +235,20 @@ jobs:
       REPLICA_DB_HOST: localhost
       REPLICA_DB_PORT: "5432"
       DREAM_PARALLEL_TESTS: "2"
+      FIREBASE_PROJECT_ID: "demo-bearbnb"
       # TEST-ONLY throwaway encryption keys for the ephemeral CI database. Safe to
       # commit (they protect nothing real). Do NOT reuse these in any other env.
       APP_ENCRYPTION_KEY: "ZuG7NIFLSxbBi4XIFsEhzFFkSLf1SaNFkUvX+B3ct+8="
       COLUMN_ENCRYPTION_KEY: "cUh7Aw8rNJniJoW4vOsNxOsCxnoFNOqh3Xz5FE6zunc="
       # Required for browser-based feature specs: Psychic's CORS middleware reads this
       # to allow requests from the Vite dev servers. Must match CLIENT_APP_HOST,
-      # ADMIN_APP_HOST, and INTERNAL_APP_HOST in .env.test.
+      # ADMIN_APP_HOST, and INTERNAL_APP_HOST below.
       CORS_HOSTS: '["http://localhost:3050", "http://localhost:3051", "http://localhost:3052"]'
+      CLIENT_APP_HOST: "http://localhost:3050"
+      ADMIN_APP_HOST: "http://localhost:3051"
+      INTERNAL_APP_HOST: "http://localhost:3052"
+      # Feature specs sign in against the Firebase Auth emulator (started by the feature specs' globalSetup)
+      FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9099"
     defaults:
       run:
         working-directory: ./api

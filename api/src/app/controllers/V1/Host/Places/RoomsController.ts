@@ -1,10 +1,14 @@
 import { OpenAPI } from '@rvoh/psychic'
 import { DreamParamSafeColumnNames } from '@rvoh/dream/types'
+import { localizedTextParams, localizedTextsRequestBody } from '#controllers/helpers/localizedTextsRequest.js'
+import ApplicationModel from '#models/ApplicationModel.js'
+import LocalizedText from '#models/LocalizedText.js'
 import Bathroom from '#models/Room/Bathroom.js'
 import Bedroom from '#models/Room/Bedroom.js'
 import Den from '#models/Room/Den.js'
 import Kitchen from '#models/Room/Kitchen.js'
 import LivingRoom from '#models/Room/LivingRoom.js'
+import ReconcileLocalizedTexts from '#services/ReconcileLocalizedTexts.js'
 import { RoomTypesEnumValues } from '#src/types/db.js'
 import V1HostPlacesBaseController from './BaseController.js'
 import Room from '#models/Room.js'
@@ -38,67 +42,93 @@ export default class V1HostPlacesRoomsController extends V1HostPlacesBaseControl
   @OpenAPI(Room, {
     status: 200,
     tags: openApiTags,
-    description: 'Fetch a Room',
+    description: 'Fetch a Room, with localized text rows for editing/display',
+    serializerKey: 'forHost',
     fastJsonStringify: true,
   })
   public async show() {
-    const room = await this.room()
+    const room = await this.currentPlace
+      .associationQuery('rooms')
+      .preloadFor('forHost')
+      .findOrFail(this.castParam('id', 'uuid'))
     this.ok(room)
   }
 
   @OpenAPI(Room, {
     status: 201,
     tags: openApiTags,
-    description: 'Create a Room',
+    description: 'Create a Room, with multi-locale localized text',
     fastJsonStringify: true,
     requestBody: {
       params: paramSafeColumns,
       including: ['type'],
+      combining: localizedTextsRequestBody,
     },
   })
   public async create() {
-    let room: Room
     const roomType = this.castParam('type', 'string', { enum: RoomTypesEnumValues })
     const roomParams = this.extractParams(Room, paramSafeColumns)
+    const localizedTexts = this.extractLocalizedTexts()
 
-    switch (roomType) {
-      case 'Bathroom':
-        room = await Bathroom.create({ place: this.currentPlace, ...roomParams })
-        break
-      case 'Bedroom':
-        room = await Bedroom.create({ place: this.currentPlace, ...roomParams })
-        break
-      case 'Den':
-        room = await Den.create({ place: this.currentPlace, ...roomParams })
-        break
-      case 'Kitchen':
-        room = await Kitchen.create({ place: this.currentPlace, ...roomParams })
-        break
-      case 'LivingRoom':
-        room = await LivingRoom.create({ place: this.currentPlace, ...roomParams })
-        break
-      default: {
-        const _never: never = roomType
-        throw new Error(`Unhandled RoomTypesEnum: ${String(_never)}`)
+    if (!ReconcileLocalizedTexts.hasDefaultText(localizedTexts))
+      return this.badRequest({ errors: ReconcileLocalizedTexts.MISSING_DEFAULT_TEXT_ERRORS })
+
+    let room = await ApplicationModel.transaction(async txn => {
+      let room: Room
+
+      switch (roomType) {
+        case 'Bathroom':
+          room = await Bathroom.txn(txn).create({ place: this.currentPlace, ...roomParams })
+          break
+        case 'Bedroom':
+          room = await Bedroom.txn(txn).create({ place: this.currentPlace, ...roomParams })
+          break
+        case 'Den':
+          room = await Den.txn(txn).create({ place: this.currentPlace, ...roomParams })
+          break
+        case 'Kitchen':
+          room = await Kitchen.txn(txn).create({ place: this.currentPlace, ...roomParams })
+          break
+        case 'LivingRoom':
+          room = await LivingRoom.txn(txn).create({ place: this.currentPlace, ...roomParams })
+          break
+        default: {
+          const _never: never = roomType
+          throw new Error(`Unhandled RoomTypesEnum: ${String(_never)}`)
+        }
       }
-    }
 
-    if (room.isPersisted) room = await room.loadFor('default').execute()
+      await ReconcileLocalizedTexts.call(room, localizedTexts, txn)
+      return room
+    })
+
+    room = await room.loadFor('default').execute()
     this.created(room)
   }
 
   @OpenAPI(Room, {
     status: 204,
     tags: openApiTags,
-    description: 'Update a Room',
+    description: 'Update a Room, with multi-locale localized text. The Room type is fixed after creation.',
     fastJsonStringify: true,
     requestBody: {
       params: paramSafeColumns,
+      combining: localizedTextsRequestBody,
     },
   })
   public async update() {
     const room = await this.room()
-    await room.update(this.extractParams(Room, paramSafeColumns))
+    const roomParams = this.extractParams(Room, paramSafeColumns)
+    const localizedTexts = this.extractLocalizedTexts()
+
+    if (!ReconcileLocalizedTexts.hasDefaultText(localizedTexts))
+      return this.badRequest({ errors: ReconcileLocalizedTexts.MISSING_DEFAULT_TEXT_ERRORS })
+
+    await ApplicationModel.transaction(async txn => {
+      await room.txn(txn).update(roomParams)
+      await ReconcileLocalizedTexts.call(room, localizedTexts, txn, { removeMissing: true })
+    })
+
     this.noContent()
   }
 
@@ -112,6 +142,10 @@ export default class V1HostPlacesRoomsController extends V1HostPlacesBaseControl
     const room = await this.room()
     await room.destroy()
     this.noContent()
+  }
+
+  private extractLocalizedTexts() {
+    return this.extractParams(LocalizedText, localizedTextParams, { key: 'localizedTexts', array: true })
   }
 
   private async room() {
