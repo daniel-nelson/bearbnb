@@ -30,6 +30,7 @@ export default class V1GuestSleuthPlanController extends V1GuestBaseController {
       },
     },
     responses: {
+      409: { description: 'A planned Place was removed while the plan was being made. Try again' },
       503: { description: 'Too many sleuths are being planned for right now. Try again shortly' },
     },
   })
@@ -46,15 +47,15 @@ export default class V1GuestSleuthPlanController extends V1GuestBaseController {
       .where({ id: plan.stays.map(stay => stay.placeId) })
       .all()
 
-    this.ok(
-      SleuthPlanSerializer({
-        exhaustive: plan.exhaustive,
-        stays: plan.stays.map(({ placeId, familySizes }) => ({
-          place: places.find(place => place.id === placeId)!,
-          familySizes,
-        })),
-      }),
-    )
+    const stays = plan.stays.flatMap(({ placeId, familySizes }) => {
+      const place = places.find(place => place.id === placeId)
+      return place ? [{ place, familySizes }] : []
+    })
+
+    // A Host may destroy a planned Place between planning and the reload above
+    if (stays.length < plan.stays.length) this.conflict()
+
+    this.ok(SleuthPlanSerializer({ exhaustive: plan.exhaustive, stays }))
   }
 
   private async plan(sleuth: Parameters<typeof SleuthPlanner.call>[0]) {

@@ -934,7 +934,7 @@ export type GetV1GuestSleuthPlanErrors = {
      */
     404: unknown;
     /**
-     * The request failed because a conflict was detected with the given request params
+     * A planned Place was removed while the plan was being made. Try again
      */
     409: unknown;
     /**

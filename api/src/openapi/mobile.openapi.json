@@ -717,7 +717,7 @@
             "$ref": "#/components/responses/NotFound"
           },
           "409": {
-            "$ref": "#/components/responses/Conflict"
+            "description": "A planned Place was removed while the plan was being made. Try again"
           },
           "500": {
             "$ref": "#/components/responses/InternalServerError"
