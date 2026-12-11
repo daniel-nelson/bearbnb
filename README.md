@@ -94,6 +94,16 @@ The client app is a working front end: browse places, sign in with Firebase emai
 - The Firebase session and the terms-of-service gate are small Zustand stores (`src/lib/`).
 - Routing is a React Router data router (`src/router.tsx`), with the host pages lazy-loaded.
 
+## CPU-bound work in a worker thread
+
+`GET /v1/guest/sleuth-plan` finds the fewest available places that house a sleuth (a group of bear families) without splitting up a family. Most sleuths take milliseconds, but a large one can need a second of pure computation, during which a Node process answers no other request. So the search runs in a [Piscina](https://piscinajs.dev) worker thread:
+
+- `src/app/services/SleuthPlanner.ts` queries the database on the main thread, then hands plain data to the thread.
+- `src/app/threads/findSleuthPlan.ts` is the search itself. It runs outside the app, so it imports nothing from it.
+- `src/utils/runInThread.ts` owns the process's one thread pool, and refuses work when the pool is full (the endpoint answers 503).
+
+Reach for a thread only when the work is CPU-bound **and** someone is waiting for the answer. Work that can finish later belongs in a [background job](https://github.com/rvohealth/psychic-workers), and I/O needs neither, since waiting on it blocks nothing.
+
 ## Entity Relationship Diagram (ERD) of the BearBnB model domain
 
 ```mermaid
