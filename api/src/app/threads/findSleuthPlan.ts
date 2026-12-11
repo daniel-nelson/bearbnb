@@ -85,6 +85,11 @@ export default function findSleuthPlan({ familySizes, places, timeBudgetMs }: Sl
     return Math.max(capacity, totalBears) < best.capacity
   }
 
+  // The search prunes nothing until it finds a plan, so when every Place a plan could use together has
+  // too few beds, it would try every arrangement, or run out of time, before concluding what this shows
+  const totalBeds = candidates.reduce((total, candidate) => total + candidate.sleeps, 0)
+  if (totalBeds < totalBears) return { exhaustive: true, stays: [] }
+
   placeFamily(0, 0, 0)
   return { exhaustive: !outOfTime, stays: best?.stays ?? [] }
 }
