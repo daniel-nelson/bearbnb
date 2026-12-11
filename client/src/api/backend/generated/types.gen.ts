@@ -289,6 +289,20 @@ export type RoomLivingRoomSummary = {
     type: 'LivingRoom';
 };
 
+export type SleuthPlan = {
+    /**
+     * Whether every arrangement was considered. If false, time ran out and a better plan may exist
+     */
+    exhaustive: boolean;
+    stays: Array<SleuthStay>;
+};
+
+export type SleuthStay = {
+    familySizes: Array<number>;
+    place: PlaceSummaryForVisitors;
+    sleeps: number;
+};
+
 export type Status = {
     status: 'ok';
 };
@@ -881,6 +895,66 @@ export type PatchV1GuestReviewsByIdResponses = {
 };
 
 export type PatchV1GuestReviewsByIdResponse = PatchV1GuestReviewsByIdResponses[keyof PatchV1GuestReviewsByIdResponses];
+
+export type GetV1GuestSleuthPlanData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * startsOn
+         */
+        startsOn: string;
+        /**
+         * endsOn
+         */
+        endsOn: string;
+        /**
+         * familySizes
+         */
+        familySizes: Array<number>;
+    };
+    url: '/v1/guest/sleuth-plan';
+};
+
+export type GetV1GuestSleuthPlanErrors = {
+    /**
+     * The server would not process the request due to something the server considered to be a client error
+     */
+    400: unknown;
+    /**
+     * The request was not successful because it lacks valid authentication credentials for the requested resource
+     */
+    401: unknown;
+    /**
+     * Understood the request, but refused to process it
+     */
+    403: unknown;
+    /**
+     * The specified resource was not found
+     */
+    404: unknown;
+    /**
+     * A planned Place was removed while the plan was being made. Try again
+     */
+    409: unknown;
+    /**
+     * the server encountered an unexpected condition that prevented it from fulfilling the request
+     */
+    500: unknown;
+    /**
+     * Too many sleuths are being planned for right now. Try again shortly
+     */
+    503: unknown;
+};
+
+export type GetV1GuestSleuthPlanResponses = {
+    /**
+     * Success
+     */
+    200: SleuthPlan;
+};
+
+export type GetV1GuestSleuthPlanResponse = GetV1GuestSleuthPlanResponses[keyof GetV1GuestSleuthPlanResponses];
 
 export type GetV1HostData = {
     body?: never;

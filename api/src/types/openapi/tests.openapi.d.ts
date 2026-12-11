@@ -481,6 +481,75 @@ export interface paths {
         };
         trace?: never;
     };
+    "/v1/guest/sleuth-plan": {
+        parameters: {
+            query: {
+                /** @description startsOn */
+                startsOn: string;
+                /** @description endsOn */
+                endsOn: string;
+                /** @description familySizes */
+                familySizes: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Finds the fewest available Places that house a sleuth (a group of bear families) without splitting up a family */
+        get: {
+            parameters: {
+                query: {
+                    /** @description startsOn */
+                    startsOn: string;
+                    /** @description endsOn */
+                    endsOn: string;
+                    /** @description familySizes */
+                    familySizes: number[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SleuthPlan"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description A planned Place was removed while the plan was being made. Try again */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                500: components["responses"]["InternalServerError"];
+                /** @description Too many sleuths are being planned for right now. Try again shortly */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/host": {
         parameters: {
             query?: never;
@@ -1575,6 +1644,16 @@ export interface components {
             position: number | null;
             /** @enum {string} */
             type: "LivingRoom";
+        };
+        SleuthPlan: {
+            /** @description Whether every arrangement was considered. If false, time ran out and a better plan may exist */
+            exhaustive: boolean;
+            stays: components["schemas"]["SleuthStay"][];
+        };
+        SleuthStay: {
+            familySizes: number[];
+            place: components["schemas"]["PlaceSummaryForVisitors"];
+            sleeps: number;
         };
         Status: {
             /** @enum {string} */

@@ -106,6 +106,8 @@ export const globalTypeConfig = {
     'RoomForVisitorsSerializer',
     'RoomSerializer',
     'RoomSummarySerializer',
+    'SleuthPlanSerializer',
+    'SleuthStaySerializer',
     'StatusSerializer',
   ],
 } as const
