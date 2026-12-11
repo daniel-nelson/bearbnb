@@ -71,6 +71,7 @@
     "kysely": "^0.29.2",
     "openapi-typescript": "^7.13.0",
     "pg": "^8.21.0",
+    "piscina": "^5.4.0",
     "pluralize-esm": "^9.0.5",
     "socket.io": "^4.8.3",
     "socket.io-adapter": "^2.5.7",
