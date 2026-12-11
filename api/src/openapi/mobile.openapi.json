@@ -647,6 +647,87 @@
         }
       }
     },
+    "/v1/guest/sleuth-plan": {
+      "parameters": [
+        {
+          "in": "query",
+          "name": "startsOn",
+          "description": "startsOn",
+          "allowReserved": true,
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        {
+          "in": "query",
+          "name": "endsOn",
+          "description": "endsOn",
+          "allowReserved": true,
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        {
+          "in": "query",
+          "name": "familySizes",
+          "description": "familySizes",
+          "allowReserved": true,
+          "required": true,
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 1,
+            "maxItems": 30
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "sleuth-plan"
+        ],
+        "description": "Finds the fewest available Places that house a sleuth (a group of bear families) without splitting up a family",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SleuthPlan"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "503": {
+            "description": "Too many sleuths are being planned for right now. Try again shortly"
+          }
+        }
+      }
+    },
     "/v1/host": {
       "parameters": [],
       "get": {
@@ -3131,6 +3212,47 @@
           "type": {
             "type": "string",
             "description": "The following values will be allowed:\n  LivingRoom"
+          }
+        }
+      },
+      "SleuthPlan": {
+        "type": "object",
+        "required": [
+          "exhaustive",
+          "stays"
+        ],
+        "properties": {
+          "exhaustive": {
+            "type": "boolean",
+            "description": "Whether every arrangement was considered. If false, time ran out and a better plan may exist"
+          },
+          "stays": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SleuthStay"
+            }
+          }
+        }
+      },
+      "SleuthStay": {
+        "type": "object",
+        "required": [
+          "familySizes",
+          "place",
+          "sleeps"
+        ],
+        "properties": {
+          "familySizes": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "place": {
+            "$ref": "#/components/schemas/PlaceSummaryForVisitors"
+          },
+          "sleeps": {
+            "type": "integer"
           }
         }
       },

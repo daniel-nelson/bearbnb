@@ -17,6 +17,8 @@ export default function routes(r: PsychicRouter) {
       r.resources('bookings', { only: ['index', 'create', 'update', 'destroy'] })
 
       r.resources('favorites', { only: ['index', 'create', 'destroy'] })
+
+      r.resource('sleuth-plan', { only: ['show'] })
     })
 
     r.get('me', VisitorV1MeController, 'show')
