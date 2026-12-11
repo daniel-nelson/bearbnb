@@ -66,4 +66,13 @@ describe('findSleuthPlan', () => {
       expect(stays.flatMap(stay => stay.familySizes)).toHaveLength(30)
     })
   })
+
+  context('when the Places together have fewer beds than the sleuth has bears', () => {
+    it('finds no plan, and says none exists without spending the time budget', () => {
+      const sleuth = hardSleuth({ timeBudgetMs: 1000 })
+      input = { ...sleuth, places: sleuth.places.slice(0, 15) }
+
+      expect(findSleuthPlan(input)).toEqual({ exhaustive: true, stays: [] })
+    })
+  })
 })
