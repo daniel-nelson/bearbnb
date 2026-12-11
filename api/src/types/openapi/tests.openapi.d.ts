@@ -525,7 +525,13 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
-                409: components["responses"]["Conflict"];
+                /** @description A planned Place was removed while the plan was being made. Try again */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 500: components["responses"]["InternalServerError"];
                 /** @description Too many sleuths are being planned for right now. Try again shortly */
                 503: {

@@ -1,3 +1,4 @@
+import Place from '#models/Place.js'
 import SleuthPlanner from '#services/SleuthPlanner.js'
 import createGuest from '#spec/factories/GuestFactory.js'
 import createLocalizedText from '#spec/factories/LocalizedTextFactory.js'
@@ -19,7 +20,7 @@ describe('V1/Guest/SleuthPlanController', () => {
   describe('GET show', () => {
     let query: RequestQuery<'get', '/v1/guest/sleuth-plan'>
 
-    const subject = async <StatusCode extends 200 | 400 | 503>(expectedStatus: StatusCode) => {
+    const subject = async <StatusCode extends 200 | 400 | 409 | 503>(expectedStatus: StatusCode) => {
       return request.get('/v1/guest/sleuth-plan', expectedStatus, {
         query,
         headers: { 'accept-language': 'es-ES' },
@@ -114,6 +115,21 @@ describe('V1/Guest/SleuthPlanController', () => {
         vi.spyOn(SleuthPlanner, 'call').mockRejectedValue(new ThreadPoolFullError())
 
         await subject(503)
+      })
+    })
+
+    context('when a planned Place is destroyed before the plan is rendered', () => {
+      it('returns 409', async () => {
+        query.familySizes = [4]
+        const place = await createPlace({ sleeps: 4 })
+        const realCall = SleuthPlanner.call.bind(SleuthPlanner)
+        vi.spyOn(SleuthPlanner, 'call').mockImplementationOnce(async sleuth => {
+          const plan = await realCall(sleuth)
+          await (await Place.findOrFail(place.id)).destroy()
+          return plan
+        })
+
+        await subject(409)
       })
     })
   })
